@@ -1,0 +1,14 @@
+C:\Work\Software\win_app\3D_Graphics\bin\Debug\net10.0-windows\3D_Graphics.exe
+C:\Work\Software\win_app\3D_Graphics\bin\Debug\net10.0-windows\3D_Graphics.deps.json
+C:\Work\Software\win_app\3D_Graphics\bin\Debug\net10.0-windows\3D_Graphics.runtimeconfig.json
+C:\Work\Software\win_app\3D_Graphics\bin\Debug\net10.0-windows\3D_Graphics.dll
+C:\Work\Software\win_app\3D_Graphics\bin\Debug\net10.0-windows\3D_Graphics.pdb
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.GeneratedMSBuildEditorConfig.editorconfig
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.AssemblyInfoInputs.cache
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.AssemblyInfo.cs
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.csproj.CoreCompileInputs.cache
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.dll
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\refint\3D_Graphics.dll
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.pdb
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\3D_Graphics.genruntimeconfig.cache
+C:\Work\Software\win_app\3D_Graphics\obj\Debug\net10.0-windows\ref\3D_Graphics.dll

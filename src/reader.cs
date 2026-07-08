@@ -1,0 +1,166 @@
+using System;
+using System.IO;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using _3D_Graphics;
+
+namespace _3D_Graphics
+{
+    public struct Position
+    {
+        public float X;
+        public float Y;
+        public float Z;
+
+        public Position(float x, float y, float z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+    }
+    public struct Face
+    {
+        public int[] vs;
+        public Face(int v0, int v1, int v2)
+        {
+            vs = new int[]
+            {
+                v0,
+                v1,
+                v2
+            };
+        }
+    }
+}
+
+public class pmx_reader
+{
+    
+    public Position[] vertices;
+    public Face[] faces;
+    public void reader()
+    {
+        //string filePath = @"C:\Users\Towa\Downloads\1ya式初音ミク2026Summer\初音ミク2026SummerVer0.10.pmx";    
+        string filePath = @"C:\Users\Towa\Downloads\UsadaPekora\PMX\UsadaPekora.pmx";
+        //string filePath = @"C:\Users\Towa\Downloads\星街すいせいメイド衣装MMD\星街すいせいメイド衣装MMD_透過無.pmx";
+
+        //ファイルをオープンして読み込む
+        using (var reader = new BinaryReader(new FileStream(filePath, FileMode.Open)))
+        {
+            //ヘッダ
+            var headerStr = Encoding.ASCII.GetString(reader.ReadBytes(4));
+            Console.WriteLine("Header Str : " + headerStr);
+            var ver = reader.ReadSingle();
+            Console.WriteLine("ver : " + ver);
+
+            var headerInfoSize = reader.ReadByte();
+            Console.WriteLine("Header Info Size : " + headerInfoSize);
+
+            //Byte列
+            var encoding = reader.ReadByte() == 0 ? Encoding.Unicode : Encoding.UTF8;
+            Console.WriteLine("Encoding : " + encoding);
+            var AdditionalUV = reader.ReadByte();
+            Console.WriteLine("Additional UV : " + AdditionalUV);
+            var vertexIndexSize = reader.ReadByte();
+            Console.WriteLine("Vertex Index Size : " + vertexIndexSize);
+            var textureIndexSize = reader.ReadByte();
+            Console.WriteLine("Texture Index Size : " + textureIndexSize);
+            var matrerialIndexSize = reader.ReadByte();
+            Console.WriteLine("Matrerial Index Size : " + matrerialIndexSize);
+            var boneIndexSize = reader.ReadByte();
+            Console.WriteLine("Bone Index Size : " + boneIndexSize);
+            var morphIndexSize = reader.ReadByte();
+            Console.WriteLine("Morph Index Size : " + morphIndexSize);
+            var rigidBodyIndexSize = reader.ReadByte();
+            Console.WriteLine("Rigid Body Index Size : " + rigidBodyIndexSize);
+            
+            //モデル情報
+            var sizeOfModelName = reader.ReadInt32(); 
+            var modelName = encoding.GetString(reader.ReadBytes(sizeOfModelName));
+            Console.WriteLine("Model Name : " + modelName);
+            var sizeOfEnglishModelName = reader.ReadInt32(); 
+            var EnglishModelName = encoding.GetString(reader.ReadBytes(sizeOfEnglishModelName));
+            Console.WriteLine("English Model Name : " + EnglishModelName);
+            var sizeOfComment = reader.ReadInt32(); 
+            var comment = encoding.GetString(reader.ReadBytes(sizeOfComment));
+            Console.WriteLine("Comment : " + comment);
+            var sizeOfEnglishComment = reader.ReadInt32(); 
+            var englishComment = encoding.GetString(reader.ReadBytes(sizeOfEnglishComment));
+            Console.WriteLine("Enlgish Comment : " + englishComment);
+
+            //頂点
+            var numberOfVertex = reader.ReadInt32();
+            Console.WriteLine("Number Of Vertex : " + numberOfVertex);
+            vertices = new Position[numberOfVertex];
+            for(int i = 0; i < numberOfVertex; i++)
+            {
+                vertices[i] = new Position();
+                vertices[i].X = reader.ReadSingle();
+                vertices[i].Y = -reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
+                vertices[i].Z = reader.ReadSingle();
+                
+                //法線
+                reader.ReadSingle();
+                reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
+                reader.ReadSingle();
+                
+                //UV
+                reader.ReadSingle();
+                reader.ReadSingle();
+                
+                reader.ReadBytes(16 * AdditionalUV);    // 使用しない
+                var weightTransfromType = reader.ReadByte();
+                uint ReadBoneNumber(byte size) => size == 1 ? reader.ReadByte() : size == 2 ? reader.ReadUInt16() : reader.ReadUInt32();
+                switch (weightTransfromType)
+                {
+                    case 0: //BDEF1
+                        ReadBoneNumber(boneIndexSize);
+                    break;
+                    case 1: //BDEF2
+                        for(int j = 0; j < 2; ++j) ReadBoneNumber(boneIndexSize);
+                        reader.ReadSingle();
+                    break;
+                    case 2: //BDEF4
+                        for (int j = 0; j < 4; ++j) ReadBoneNumber(boneIndexSize);
+                        for (int j = 0; j < 4; ++j) reader.ReadSingle();
+                    break;
+                    case 3:// SDEF →非対応だがBDEF2で代用
+                        for (int j = 0; j < 2; ++j) ReadBoneNumber(boneIndexSize);
+                        reader.ReadSingle();
+                        reader.ReadBytes(3 * 12);
+                    break;
+                    case 4: //QEDF
+                        Console.WriteLine("QDEFは非対応");
+                    break;
+                }
+                reader.ReadSingle();    // 使用しない
+            }
+
+            //面
+            var numberOfFace = reader.ReadInt32() / 3;  //PMX仕様は面の数ではなく面を構成している頂点の数のため３で割る
+            Console.WriteLine("Number Of Face : " + numberOfFace);
+            faces = new Face [numberOfFace];
+            for(int i = 0; i < numberOfFace; i++)
+            {
+                faces[i] = new Face(0, 0, 0);
+                switch (vertexIndexSize)
+                {
+                    case 1:
+                        //符号なし 8bit
+                        for(int j = 0; j < 3; ++j) faces[i].vs[j] = reader.ReadByte();
+                    break;
+                    case 2:
+                        //符号なし 16bit
+                        for(int j = 0; j < 3; ++j) faces[i].vs[j] = reader.ReadUInt16();
+                    break;
+                    case 4:
+                        //符号あり 32bit
+                        for(int j = 0; j < 3; ++j) faces[i].vs[j] = reader.ReadInt32();
+                    break;
+                }
+            }
+        }
+    }
+}
+
