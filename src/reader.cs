@@ -32,6 +32,13 @@ namespace _3D_Graphics
             };
         }
     }
+
+    public static class Global
+    {
+        public static string filePath;
+        public static Position offset;      //平行移動量
+        public static float scale;          //拡大倍率
+    }
 }
 
 public class pmx_reader
@@ -41,12 +48,8 @@ public class pmx_reader
     public Face[] faces;
     public void reader()
     {
-        //string filePath = @"C:\Users\Towa\Downloads\1ya式初音ミク2026Summer\初音ミク2026SummerVer0.10.pmx";    
-        string filePath = @"C:\Users\Towa\Downloads\UsadaPekora\PMX\UsadaPekora.pmx";
-        //string filePath = @"C:\Users\Towa\Downloads\星街すいせいメイド衣装MMD\星街すいせいメイド衣装MMD_透過無.pmx";
-
         //ファイルをオープンして読み込む
-        using (var reader = new BinaryReader(new FileStream(filePath, FileMode.Open)))
+        using (var reader = new BinaryReader(new FileStream(Global.filePath, FileMode.Open)))
         {
             //ヘッダ
             var headerStr = Encoding.ASCII.GetString(reader.ReadBytes(4));

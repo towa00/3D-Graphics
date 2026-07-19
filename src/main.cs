@@ -1,42 +1,36 @@
 ﻿using System;
+using System.CodeDom;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Security.Cryptography.X509Certificates;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms;
-using System.Windows.Forms.VisualStyles;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
 using _3D_Graphics;
 
 
 class MainWindow : Form
 {
+    [STAThread]
     public static void Main()
     {
+        SettingForm setting = new SettingForm();
+        setting.Show();
+
         MyForm mf = new MyForm();
         Application.Run(mf);
+        
+
     }
 }
 
-class MyForm : Form
+public partial class MyForm : Form
 {
     public float rad;       //回転角度
     public float [,] zs;    //奥行判定変数
-    Position[] tr = new Position []
-    {
-        new Position(-50, -150, -60),
-        new Position(0, 150, -60),
-        new Position(150, -100, -60),
-        new Position(50, 150, 60),
-        new Position(0, -150, 60),
-        new Position(-150, 100, -80)
-    };
+    public static int wireframe_f;
+    public static int reflection_f = 1;
 
-    Face[] faces = new Face []
-    {
-        new Face(0, 1, 2),
-        new Face(3, 4, 5)
-    };
+
     private pmx_reader reader = new pmx_reader();
 
     public MyForm()
@@ -46,16 +40,36 @@ class MyForm : Form
         Width = 500;
         Height = 830;
 
-        //PMXファイル読み取り
-        reader.reader();
+        Menu_UI();
+
 
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         //timer.Interval = 30;
         timer.Tick += Timer_Tick;
         timer.Start();
         Paint += new PaintEventHandler(Drawing);
-        zs = new float [ClientSize.Width, ClientSize.Height];
+        
+        //平行移動量
+        Global.offset = new Position(250, 350, 0);
 
+        //拡大倍率
+        Global.scale = 1;
+
+        reader.vertices = new Position [6]
+        {
+            new Position(-50, -150, -60),
+            new Position(0, 150, -60),
+            new Position(150, -100, -60),
+            new Position(50, 150, 60),
+            new Position(0, -150, 60),
+            new Position(-150, 100, -80)
+        };
+
+        reader.faces = new Face [2]
+        {
+            new Face(0, 1, 2),
+            new Face(3, 4, 5)
+        };
         
     }
 
@@ -71,6 +85,7 @@ class MyForm : Form
     {
         Graphics g = e.Graphics;
         Bitmap bmp = new Bitmap(ClientSize.Width, ClientSize.Height);
+        mdl_lib.init(ClientSize.Width, ClientSize.Height);
 
         //光ベクトル
         Position light = new Position(0, 0, 1);
@@ -79,12 +94,6 @@ class MyForm : Form
             Color.SkyBlue,
             Color.Red
         };
-        
-
-        //zs変数の初期値設定
-        for(int i = 0; i < zs.GetLength(0); i++)
-            for(int j = 0; j < zs.GetLength(1); j++)
-                zs[i, j] = float.MaxValue;
 
         BitmapData bmpData = bmp.LockBits(
             new Rectangle(0, 0, bmp.Width, bmp.Height),
@@ -92,46 +101,46 @@ class MyForm : Form
             PixelFormat.Format32bppArgb
         );
 
-        //平行移動量
-        //Position offset = new Position(250f, 750, 0);
-        Position offset = new Position(250, 350, 0);
 
         Position[] vrotate = new Position[reader.vertices.Length];
 
         //回転処理
         //reader.vertices.Length
-        for(int i = 0; i < 6; i++)
+        for(int i = 0; i < reader.vertices.Length; i++)
         {
-            //vrotate[i] = reader.vertices[i];
-            vrotate[i] = tr[i];
+            vrotate[i] = reader.vertices[i];
+            //vrotate[i] = tr[i];
 
-            Rotate(ref vrotate[i], offset, 1);
+            mdl_lib.rotate(ref vrotate[i], rad, Global.offset, Global.scale);
         }
         
         //reader.faces.GetLength(0)
-        for(int i = 0; i < 2; i++)
+        for(int i = 0; i < reader.faces.Length; i++)
         {
             Position[] vs =
             {
-                vrotate[faces[i].vs[0]],
-                vrotate[faces[i].vs[1]],
-                vrotate[faces[i].vs[2]]
-                //vrotate[reader.faces[i].vs[0]],
-                //vrotate[reader.faces[i].vs[1]],
-                //vrotate[reader.faces[i].vs[2]],
+                vrotate[reader.faces[i].vs[0]],
+                vrotate[reader.faces[i].vs[1]],
+                vrotate[reader.faces[i].vs[2]],
             };
 
-            /*for(int j = 0; j < 3; j++)
-                e.Graphics.DrawLine(Pens.Black,
-                        new PointF(vs[j].X, vs[j].Y),
-                        new PointF(vs[(j + 1) % 3].X, vs[(j + 1) % 3].Y));
-            //*/
-            
-            //輝度計算
-            float k = ReflectionCoef(vs, light);
+            if (wireframe_f == 1)
+            {
+                for(int j = 0; j < 3; j++)
+                    e.Graphics.DrawLine(Pens.Black,
+                            new PointF(vs[j].X, vs[j].Y),
+                            new PointF(vs[(j + 1) % 3].X, vs[(j + 1) % 3].Y));
+            }
+            else
+            {
+                //輝度計算
+                float k = (reflection_f == 1)? mdl_lib.reflection_coef(vs, light) : 1;
 
-            //ポリゴン描画
-            DrawPolygon(bmpData, vs, k, rgb[i]);
+                //ポリゴン描画
+                if (reader.faces.Length == 2)   mdl_lib.draw_polygon(bmpData, vs, k, rgb[i]);
+                else                            mdl_lib.draw_polygon(bmpData, vs, k, rgb[0]);  
+            }
+            
             
         }
         bmp.UnlockBits(bmpData);
@@ -152,103 +161,45 @@ class MyForm : Form
         }*/
 
     }
+}
 
-    //回転アルゴリズム
-    public void Rotate(ref Position vs, Position offset, float scale)
+public class SettingForm : Form
+{
+
+    private MyForm parent;
+    public SettingForm()
     {
-        Position pt = new Position(
-            vs.X,
-            vs.Y,
-            vs.Z
-        );
+        Text = "Setting";
 
-        vs.X = pt.Z * MathF.Sin(rad) + pt.X * MathF.Cos(rad);
-        vs.Z = pt.Z * MathF.Cos(rad) - pt.X * MathF.Sin(rad);
+        CheckBox cb_wf = new CheckBox();
+        cb_wf.Text = "Wireframe";
+        cb_wf.Location = new Point(10, 10);
+        cb_wf.CheckedChanged += new EventHandler(cb_checked);
+        Controls.Add(cb_wf);
 
-        //vs.Y = pt.Z * MathF.Sin(rad) + pt.Y * MathF.Cos(rad);
-        //vs.Z = pt.Z * MathF.Cos(rad) - pt.Y * MathF.Sin(rad);
-        
-        //vs.Y = pt.X * MathF.Sin(rad) + pt.Y * MathF.Cos(rad);
-        //vs.X = pt.X * MathF.Cos(rad) - pt.Y * MathF.Sin(rad);
+        CheckBox cb_rf = new CheckBox();
+        cb_rf.Text = "Reflection";
+        cb_rf.Checked = true;
+        cb_rf.Location = new Point(10, 10 + cb_wf.Height);
+        cb_rf.CheckedChanged += new EventHandler(cb_checked);
+        Controls.Add(cb_rf);
 
-        vs.X *= scale;
-        vs.Y *= scale;
-        vs.Z *= scale;
-        
-        vs.X += offset.X;
-        vs.Y += offset.Y;
-        vs.Z += offset.Z;
     }
 
-    //輝度計算
-    public float ReflectionCoef(Position []vs, Position light)
+    static void cb_checked(object sender, EventArgs e)
     {
-        //法線ベクトル算出
-        Position a = new Position(
-            vs[1].X - vs[0].X,
-            vs[1].Y - vs[0].Y,
-            vs[1].Z - vs[0].Z
-        );
-        Position b = new Position(
-            vs[2].X - vs[0].X,
-            vs[2].Y - vs[0].Y,
-            vs[2].Z - vs[0].Z
-        );
-        float n = MathF.Sqrt(MathF.Pow(a.Y*b.Z - a.Z*b.Y, 2) + MathF.Pow(a.Z*b.X - a.X*b.Z, 2) + MathF.Pow(a.X*b.Y - a.Y*b.X, 2));
-        Position normal = new Position(
-            (a.Y*b.Z - a.Z*b.Y)/n,
-            (a.Z*b.X - a.X*b.Z)/n,
-            (a.X*b.Y - a.Y*b.X)/n
-        );
+        CheckBox cb = (CheckBox)sender;
 
-        return MathF.Abs(light.X*normal.X + light.Y*normal.Y + light.Z*normal.Z);
-    }
-
-    //三角形描画
-    public unsafe void DrawPolygon(BitmapData bmpdt, Position []vs, float k, Color rgb)
-    {
-        byte* ptr = (byte*)bmpdt.Scan0;
-
-        //Y座標を基準に降順に並び替え
-        Array.Sort(vs, (a, b) => a.Y.CompareTo(b.Y));
-        
-        //三角形判定
-        if(vs[0].Equals(vs[2])) return;
-        
-        var color = rgb;
-        color = Color.FromArgb(255, (int)(color.R * k), (int)(color.G * k), (int)(color.B * k));
-        
-        for(int y = (int)MathF.Ceiling(vs[0].Y); y < (int)MathF.Ceiling(vs[2].Y); y++)
+        switch (cb.Text)
         {
-            int p = (y > vs[1].Y && !(vs[1].Equals(vs[2]))) ? 1 : 0;
-            float x1 = vs[p].X + (y - vs[p].Y) * (vs[p + 1].X - vs[p].X) / (vs[p + 1].Y - vs[p].Y);
-            float z1 = vs[p].Z + (y - vs[p].Y) * (vs[p + 1].Z - vs[p].Z) / (vs[p + 1].Y - vs[p].Y);
-            float x2 = vs[0].X + (y - vs[0].Y) * (vs[2].X - vs[0].X) / (vs[2].Y - vs[0].Y);
-            float z2 = vs[0].Z + (y - vs[0].Y) * (vs[2].Z - vs[0].Z) / (vs[2].Y - vs[0].Y);
-            
-            x1 = MathF.Min(MathF.Max(vs[p].X, vs[p + 1].X), MathF.Max(MathF.Min(vs[p].X, vs[p + 1].X), x1)); // 計算誤差対策
-            x2 = MathF.Min(MathF.Max(vs[0].X, vs[2].X), MathF.Max(MathF.Min(vs[0].X, vs[2].X), x2));
-            
-            for(int x  = (int)MathF.Ceiling(Math.Min(x1, x2)); x < (int)MathF.Ceiling(Math.Max(x1, x2)); x++)
-            {
-                if ((uint)x >= (uint)bmpdt.Width ||
-                    (uint)y >= (uint)bmpdt.Height)
-                    continue;
-
-                //奥行計算
-                float z = x2 == x1 ? z1 : z1 + (x - x1) * (z2 - z1) / (x2 - x1);
-                if(z > zs[x, y]) continue;
-
-
-                zs[x, y] = z;
-
-                int index = y * bmpdt.Stride + x * 4;
-
-                ptr[index + 0] = color.B;
-                ptr[index + 1] = color.G;
-                ptr[index + 2] = color.R;
-                ptr[index + 3] = 255;
-            } 
+            case "Wireframe":
+                MyForm.wireframe_f = (cb.Checked) ?  1 : 0;
+            break;
+            case "Reflection":
+                MyForm.reflection_f = (cb.Checked) ? 1 : 0;
+            break;
         }
+        
+
     }
 }
