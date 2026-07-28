@@ -13,8 +13,8 @@ class MainWindow : Form
     [STAThread]
     public static void Main()
     {
-        SettingForm setting = new SettingForm();
-        setting.Show();
+
+        //setting.Show();
 
         MyForm mf = new MyForm();
         Application.Run(mf);
@@ -25,21 +25,30 @@ class MainWindow : Form
 
 public partial class MyForm : Form
 {
+    private SettingForm setting;
+    
     public float rad;       //回転角度
     public float [,] zs;    //奥行判定変数
-    public static int wireframe_f;
-    public static int reflection_f = 1;
+    public static bool wireframe_f = false;
+    public static bool reflection_f = true;
+    public static bool gouraud_f = false;
 
 
     private pmx_reader reader = new pmx_reader();
 
     public MyForm()
     {
+
+        setting = new SettingForm(this);
+        setting.Show();
+
         DoubleBuffered = true;
         Text = "3D GraPhics";
         Width = 500;
         Height = 830;
 
+
+        
         Menu_UI();
 
 
@@ -55,17 +64,17 @@ public partial class MyForm : Form
         //拡大倍率
         Global.scale = 1;
 
-        reader.vertices = new Position [6]
+        reader.vertices = new Vertex[]
         {
-            new Position(-50, -150, -60),
-            new Position(0, 150, -60),
-            new Position(150, -100, -60),
-            new Position(50, 150, 60),
-            new Position(0, -150, 60),
-            new Position(-150, 100, -80)
+            new Vertex(-50, -150, -60),
+            new Vertex(0,    150, -60),
+            new Vertex(150, -100, -60),
+            new Vertex(50,   150,  60),
+            new Vertex(0,   -150,  60),
+            new Vertex(-150, 100, -80)
         };
 
-        reader.faces = new Face [2]
+        reader.faces = new Face []
         {
             new Face(0, 1, 2),
             new Face(3, 4, 5)
@@ -88,7 +97,7 @@ public partial class MyForm : Form
         mdl_lib.init(ClientSize.Width, ClientSize.Height);
 
         //光ベクトル
-        Position light = new Position(0, 0, 1);
+        Position light = new Position(-0.5f, -0.8f, -1.0f);
 
         Color [] rgb = {
             Color.SkyBlue,
@@ -102,64 +111,77 @@ public partial class MyForm : Form
         );
 
 
-        Position[] vrotate = new Position[reader.vertices.Length];
+        Vertex[] vrotate = new Vertex[reader.vertices.Length];
 
         //回転処理
-        //reader.vertices.Length
         for(int i = 0; i < reader.vertices.Length; i++)
         {
             vrotate[i] = reader.vertices[i];
-            //vrotate[i] = tr[i];
 
-            mdl_lib.rotate(ref vrotate[i], rad, Global.offset, Global.scale);
+            mdl_lib.rotate(ref vrotate[i].pos, rad, Global.offset, Global.scale);
         }
+
+        //光ベクトルの回転
+        if(reader.faces.Length != 2) mdl_lib.rotate(ref light, -rad, new Position(0, 0, 0), 1);
         
-        //reader.faces.GetLength(0)
+        
         for(int i = 0; i < reader.faces.Length; i++)
         {
-            Position[] vs =
+            Vertex[] vs =
             {
                 vrotate[reader.faces[i].vs[0]],
                 vrotate[reader.faces[i].vs[1]],
                 vrotate[reader.faces[i].vs[2]],
             };
 
-            if (wireframe_f == 1)
+            if (wireframe_f)
             {
                 for(int j = 0; j < 3; j++)
                     e.Graphics.DrawLine(Pens.Black,
-                            new PointF(vs[j].X, vs[j].Y),
-                            new PointF(vs[(j + 1) % 3].X, vs[(j + 1) % 3].Y));
+                            new PointF(vs[j].pos.X, vs[j].pos.Y),
+                            new PointF(vs[(j + 1) % 3].pos.X, vs[(j + 1) % 3].pos.Y));
             }
             else
             {
                 //輝度計算
-                float k = (reflection_f == 1)? mdl_lib.reflection_coef(vs, light) : 1;
+                if (MyForm.gouraud_f)
+                {
+                    for(int j = 0; j < 3; j++)
+                        vs[j].light = (reflection_f)? mdl_lib.reflection_coef_vertex(vs[j], light) : 1;
+                } else{
+                    float faceLight = (reflection_f)? mdl_lib.reflection_coef_face(vs, light) : 1;             
+
+                    vs[0].light = faceLight;
+                    vs[1].light = faceLight;
+                    vs[2].light = faceLight;
+                }
+                
 
                 //ポリゴン描画
-                if (reader.faces.Length == 2)   mdl_lib.draw_polygon(bmpData, vs, k, rgb[i]);
-                else                            mdl_lib.draw_polygon(bmpData, vs, k, rgb[0]);  
+                if (reader.faces.Length == 2)   mdl_lib.draw_polygon(bmpData, vs, 0.5f, rgb[i], MyForm.gouraud_f);
+                else                            mdl_lib.draw_polygon(bmpData, vs, 0.5f, rgb[0], MyForm.gouraud_f);  
             }
             
             
         }
         bmp.UnlockBits(bmpData);
         e.Graphics.DrawImage(bmp, 0, 0);
-        
-        /*
-        if(triangle.Vertices[0].Y <= y &&  y <= triangle.Vertices[1].Y)
-        {
-            x1 = triangle.Vertices[0].X + (y - triangle.Vertices[0].Y) * (triangle.Vertices[1].X - triangle.Vertices[0].X) / (triangle.Vertices[1].Y / triangle.Vertices[0].Y);
-        }
-        if(triangle.Vertices[1].Y <= y &&  y <= triangle.Vertices[2].Y)
-        {
-            x1 = triangle.Vertices[1].X + (y - triangle.Vertices[1].Y) * (triangle.Vertices[2].X - triangle.Vertices[1].X) / (triangle.Vertices[2].Y / triangle.Vertices[1].Y);
-        }
-        if(triangle.Vertices[0].Y <= y &&  y <= triangle.Vertices[2].Y)
-        {
-            x2 = triangle.Vertices[0].X + (y - triangle.Vertices[0].Y) * (triangle.Vertices[2].X - triangle.Vertices[0].X) / (triangle.Vertices[2].Y / triangle.Vertices[0].Y);
-        }*/
+    }
 
+    public void UpdateTransparentMode(bool f)
+    {
+        if (f)
+        {
+            menustrip.Visible = false;
+            TransparencyKey = BackColor;
+            FormBorderStyle = FormBorderStyle.None;
+        }
+        else
+        {
+            menustrip.Visible = true;
+            TransparencyKey = Color.Empty;
+            FormBorderStyle = FormBorderStyle.Sizable;
+        }
     }
 }
 
@@ -167,39 +189,62 @@ public class SettingForm : Form
 {
 
     private MyForm parent;
-    public SettingForm()
+    public SettingForm(MyForm parent)
     {
+        this.parent = parent;
         Text = "Setting";
+        this.FormClosing += SettingForm_FormClosing;
+
+        CheckBox cb_tr = new CheckBox();
+        cb_tr.Text = "Transparent";
+        cb_tr.Location = new Point(10, 10);
+        cb_tr.CheckedChanged += new EventHandler(cb_checked);
+        Controls.Add(cb_tr);
 
         CheckBox cb_wf = new CheckBox();
         cb_wf.Text = "Wireframe";
-        cb_wf.Location = new Point(10, 10);
+        cb_wf.Location = new Point(10, cb_tr.Location.Y + cb_tr.Height);
         cb_wf.CheckedChanged += new EventHandler(cb_checked);
         Controls.Add(cb_wf);
 
         CheckBox cb_rf = new CheckBox();
         cb_rf.Text = "Reflection";
         cb_rf.Checked = true;
-        cb_rf.Location = new Point(10, 10 + cb_wf.Height);
+        cb_rf.Location = new Point(10, cb_wf.Location.Y + cb_wf.Height);
         cb_rf.CheckedChanged += new EventHandler(cb_checked);
         Controls.Add(cb_rf);
 
+        CheckBox cb_gs = new CheckBox();
+        cb_gs.Size = new Size(180, 20);
+        cb_gs.Text = "Gouraud shading";
+        cb_gs.Location = new Point(10, cb_rf.Location.Y + cb_rf.Height);
+        cb_gs.CheckedChanged += new EventHandler(cb_checked);
+        Controls.Add(cb_gs);
     }
 
-    static void cb_checked(object sender, EventArgs e)
+    void cb_checked(object sender, EventArgs e)
     {
         CheckBox cb = (CheckBox)sender;
 
         switch (cb.Text)
         {
+            case "Transparent":
+                parent.UpdateTransparentMode(cb.Checked);
+            break;
             case "Wireframe":
-                MyForm.wireframe_f = (cb.Checked) ?  1 : 0;
+                MyForm.wireframe_f = (cb.Checked) ?  true : false;
             break;
             case "Reflection":
-                MyForm.reflection_f = (cb.Checked) ? 1 : 0;
+                MyForm.reflection_f = (cb.Checked) ? true : false;
+            break;
+            case "Gouraud shading":
+                MyForm.gouraud_f = (cb.Checked) ? true : false;
             break;
         }
-        
-
+    }
+    private void SettingForm_FormClosing(object sender, FormClosingEventArgs e)
+    {
+        // 閉じる処理をキャンセル
+        e.Cancel = true;
     }
 }

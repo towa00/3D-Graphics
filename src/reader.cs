@@ -6,6 +6,21 @@ using _3D_Graphics;
 
 namespace _3D_Graphics
 {
+    public struct Vertex
+    {
+        public Position pos;
+        public Position pseudoNomal;
+        public Position uv;
+        public float light;
+
+        public Vertex(float x, float y, float z)
+        {
+            pos = new Position(x, y, z);
+            pseudoNomal = new Position();
+            uv = new Position();
+            light = 0;
+        }
+    }
     public struct Position
     {
         public float X;
@@ -44,7 +59,7 @@ namespace _3D_Graphics
 public class pmx_reader
 {
     
-    public Position[] vertices;
+    public Vertex[] vertices;
     public Face[] faces;
     public void reader()
     {
@@ -95,18 +110,18 @@ public class pmx_reader
             //頂点
             var numberOfVertex = reader.ReadInt32();
             Console.WriteLine("Number Of Vertex : " + numberOfVertex);
-            vertices = new Position[numberOfVertex];
+            vertices = new Vertex[numberOfVertex];
             for(int i = 0; i < numberOfVertex; i++)
             {
-                vertices[i] = new Position();
-                vertices[i].X = reader.ReadSingle();
-                vertices[i].Y = -reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
-                vertices[i].Z = reader.ReadSingle();
+                vertices[i] = new Vertex();
+                vertices[i].pos.X = reader.ReadSingle();
+                vertices[i].pos.Y = -reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
+                vertices[i].pos.Z = reader.ReadSingle();
                 
-                //法線
-                reader.ReadSingle();
-                reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
-                reader.ReadSingle();
+                //疑似法線ベクトル
+                vertices[i].pseudoNomal.X = reader.ReadSingle();
+                vertices[i].pseudoNomal.Y = reader.ReadSingle();           // MMDモデルはY軸が反転しているので反転する
+                vertices[i].pseudoNomal.Z = reader.ReadSingle();
                 
                 //UV
                 reader.ReadSingle();

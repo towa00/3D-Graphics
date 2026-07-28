@@ -7,6 +7,8 @@ using _3D_Graphics;
 
 public partial class MyForm
 {
+    public MenuStrip menustrip = new MenuStrip();
+    
     //メニュー表示関数
     public static ToolStripMenuItem CreateMenuItem(
         string txt,
@@ -32,8 +34,8 @@ public partial class MyForm
 
     private void Menu_UI()
     {
-        MenuStrip menustrip = new MenuStrip();
         menustrip.Dock = DockStyle.Top;
+        
 
         menustrip.Items.AddRange(new ToolStripItem[]
         {
@@ -56,17 +58,17 @@ public partial class MyForm
         //拡大倍率
         Global.scale = 1;
 
-        reader.vertices = new Position [6]
+        reader.vertices = new Vertex[]
         {
-            new Position(-50, -150, -60),
-            new Position(0, 150, -60),
-            new Position(150, -100, -60),
-            new Position(50, 150, 60),
-            new Position(0, -150, 60),
-            new Position(-150, 100, -80)
+            new Vertex(-50, -150, -60),
+            new Vertex(0,    150, -60),
+            new Vertex(150, -100, -60),
+            new Vertex(50,   150,  60),
+            new Vertex(0,   -150,  60),
+            new Vertex(-150, 100, -80)
         };
 
-        reader.faces = new Face [2]
+        reader.faces = new Face []
         {
             new Face(0, 1, 2),
             new Face(3, 4, 5)
@@ -92,7 +94,6 @@ public partial class MyForm
                 //PMXファイル読み取り
                 reader.reader();
             }
-            
         }
     }
 }
