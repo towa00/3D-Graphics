@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("3D_Graphics")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7d1d71ab2f6e0dc6848ecb52dcf2091d4556fbf3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d59567da91e3851c2ba6e137cc31abfe1ddcdd6c")]
 [assembly: System.Reflection.AssemblyProductAttribute("3D_Graphics")]
 [assembly: System.Reflection.AssemblyTitleAttribute("3D_Graphics")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

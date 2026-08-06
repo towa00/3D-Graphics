@@ -18,8 +18,6 @@ class MainWindow : Form
 
         MyForm mf = new MyForm();
         Application.Run(mf);
-        
-
     }
 }
 
@@ -32,13 +30,12 @@ public partial class MyForm : Form
     public static bool wireframe_f = false;
     public static bool reflection_f = true;
     public static bool gouraud_f = false;
-
+    public static bool texture_f = false;
 
     private pmx_reader reader = new pmx_reader();
 
     public MyForm()
     {
-
         setting = new SettingForm(this);
         setting.Show();
 
@@ -47,8 +44,6 @@ public partial class MyForm : Form
         Width = 500;
         Height = 830;
 
-
-        
         Menu_UI();
 
 
@@ -90,9 +85,36 @@ public partial class MyForm : Form
         Invalidate();
     }
     
+
+    //キー入力
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        switch(e.KeyCode.ToString()){
+            case "A":
+                Global.offset.X--;
+            break;
+            case "D":
+                Global.offset.X++;
+            break;
+            case "S":
+                Global.offset.Y++;
+            break;
+            case "W":
+                Global.offset.Y--;
+            break;
+        }
+
+        Invalidate();
+    }
+
+    //描画処理
     public void Drawing(object sender, PaintEventArgs e)
     {
         Graphics g = e.Graphics;
+
+        Vertex[] vrotate = new Vertex[reader.vertices.Length];
+
         Bitmap bmp = new Bitmap(ClientSize.Width, ClientSize.Height);
         mdl_lib.init(ClientSize.Width, ClientSize.Height);
 
@@ -110,23 +132,26 @@ public partial class MyForm : Form
             PixelFormat.Format32bppArgb
         );
 
-
-        Vertex[] vrotate = new Vertex[reader.vertices.Length];
-
         //回転処理
         for(int i = 0; i < reader.vertices.Length; i++)
         {
             vrotate[i] = reader.vertices[i];
 
-            mdl_lib.rotate(ref vrotate[i].pos, rad, Global.offset, Global.scale);
+            mdl_lib.rotate(ref vrotate[i].pos, "yaw", rad, Global.offset, Global.scale);
+
+            vrotate[i].invZ = 1.0f / vrotate[i].pos.Z;
+            vrotate[i].uOverZ = vrotate[i].uv.X * vrotate[i].invZ;
+            vrotate[i].vOverZ = vrotate[i].uv.Y * vrotate[i].invZ;
+
         }
 
         //光ベクトルの回転
-        if(reader.faces.Length != 2) mdl_lib.rotate(ref light, -rad, new Position(0, 0, 0), 1);
+        if(reader.faces.Length != 2) mdl_lib.rotate(ref light, "yaw", -rad, new Position(0, 0, 0), 1);
         
         
         for(int i = 0; i < reader.faces.Length; i++)
         {
+
             Vertex[] vs =
             {
                 vrotate[reader.faces[i].vs[0]],
@@ -140,9 +165,7 @@ public partial class MyForm : Form
                     e.Graphics.DrawLine(Pens.Black,
                             new PointF(vs[j].pos.X, vs[j].pos.Y),
                             new PointF(vs[(j + 1) % 3].pos.X, vs[(j + 1) % 3].pos.Y));
-            }
-            else
-            {
+            } else {
                 //輝度計算
                 if (MyForm.gouraud_f)
                 {
@@ -155,14 +178,16 @@ public partial class MyForm : Form
                     vs[1].light = faceLight;
                     vs[2].light = faceLight;
                 }
-                
 
                 //ポリゴン描画
-                if (reader.faces.Length == 2)   mdl_lib.draw_polygon(bmpData, vs, 0.5f, rgb[i], MyForm.gouraud_f);
-                else                            mdl_lib.draw_polygon(bmpData, vs, 0.5f, rgb[0], MyForm.gouraud_f);  
-            }
-            
-            
+                if(reader.faces.Length != 2){
+                    if (reader.materials[reader.faces[i].materialIndex].name == "Hair_Outline")  continue;//Debug
+                
+                }
+                if (reader.faces.Length == 2)   mdl_lib.draw_polygon(bmpData, vs, 0.5f, null, rgb[i], MyForm.gouraud_f);
+                else                            mdl_lib.draw_polygon(bmpData, vs, 0.5f, reader.materials[reader.faces[i].materialIndex].texData, (texture_f) ? Color.Empty : Color.SkyBlue, MyForm.gouraud_f);  
+
+            }            
         }
         bmp.UnlockBits(bmpData);
         e.Graphics.DrawImage(bmp, 0, 0);
@@ -175,9 +200,7 @@ public partial class MyForm : Form
             menustrip.Visible = false;
             TransparencyKey = BackColor;
             FormBorderStyle = FormBorderStyle.None;
-        }
-        else
-        {
+        }else {
             menustrip.Visible = true;
             TransparencyKey = Color.Empty;
             FormBorderStyle = FormBorderStyle.Sizable;
@@ -220,6 +243,13 @@ public class SettingForm : Form
         cb_gs.Location = new Point(10, cb_rf.Location.Y + cb_rf.Height);
         cb_gs.CheckedChanged += new EventHandler(cb_checked);
         Controls.Add(cb_gs);
+
+        CheckBox cb_tm = new CheckBox();
+        cb_tm.Size = new Size(180, 20);
+        cb_tm.Text = "Texture mapping";
+        cb_tm.Location = new Point(10, cb_gs.Location.Y + cb_gs.Height);
+        cb_tm.CheckedChanged += new EventHandler(cb_checked);
+        Controls.Add(cb_tm);
     }
 
     void cb_checked(object sender, EventArgs e)
@@ -239,6 +269,9 @@ public class SettingForm : Form
             break;
             case "Gouraud shading":
                 MyForm.gouraud_f = (cb.Checked) ? true : false;
+            break;
+            case "Texture mapping":
+                MyForm.texture_f = (cb.Checked) ? true : false;
             break;
         }
     }

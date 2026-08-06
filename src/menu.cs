@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using Microsoft.VisualBasic.FileIO;
+using System.Drawing.Imaging;
 using _3D_Graphics;
 
 public partial class MyForm
@@ -86,13 +87,31 @@ public partial class MyForm
                 Global.filePath = dlg.FileName;
                 
                 //平行移動量
-                Global.offset = new Position(250, 750, 0);
+                Global.offset = new Position(250, 750, 500);
 
                 //拡大倍率
                 Global.scale = 35;
                 
                 //PMXファイル読み取り
                 reader.reader();
+
+                //テクスチャデータの格納
+                for (int i = 0; i < reader.materials.Length; i++)
+                {
+                    if (reader.materials[i].texture == null)
+                        continue;
+
+
+                    reader.materials[i].texData =
+                        reader.materials[i].texture.LockBits(
+                            new Rectangle(
+                                0,
+                                0,
+                                reader.materials[i].texture.Width,
+                                reader.materials[i].texture.Height),
+                                ImageLockMode.ReadOnly,
+                                PixelFormat.Format32bppArgb);
+                }
             }
         }
     }

@@ -1,6 +1,11 @@
 using System;
 using System.IO;
-using System.Security.Cryptography.X509Certificates;
+using System.Drawing;
+using System.Drawing.Imaging;
+//dotnet add package SixLabors.ImageSharp
+using ImgSharp = SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+
 using System.Text;
 using _3D_Graphics;
 
@@ -12,6 +17,9 @@ namespace _3D_Graphics
         public Position pseudoNomal;
         public Position uv;
         public float light;
+        public float invZ;
+        public float uOverZ;
+        public float vOverZ;
 
         public Vertex(float x, float y, float z)
         {
@@ -37,6 +45,7 @@ namespace _3D_Graphics
     public struct Face
     {
         public int[] vs;
+        public int materialIndex;
         public Face(int v0, int v1, int v2)
         {
             vs = new int[]
@@ -45,7 +54,15 @@ namespace _3D_Graphics
                 v1,
                 v2
             };
+            materialIndex = -1;
         }
+    }
+    public struct Material
+    {
+        public string name;
+        public Color color;
+        public Bitmap texture;  
+        public BitmapData texData;  
     }
 
     public static class Global
@@ -61,6 +78,7 @@ public class pmx_reader
     
     public Vertex[] vertices;
     public Face[] faces;
+    public Material[] materials;
     public void reader()
     {
         //ファイルをオープンして読み込む
@@ -124,8 +142,8 @@ public class pmx_reader
                 vertices[i].pseudoNomal.Z = reader.ReadSingle();
                 
                 //UV
-                reader.ReadSingle();
-                reader.ReadSingle();
+                vertices[i].uv.X = reader.ReadSingle();
+                vertices[i].uv.Y = reader.ReadSingle();
                 
                 reader.ReadBytes(16 * AdditionalUV);    // 使用しない
                 var weightTransfromType = reader.ReadByte();
@@ -178,6 +196,105 @@ public class pmx_reader
                     break;
                 }
             }
+            
+            //テクスチャ
+            var numberofTexture = reader.ReadInt32();
+            Console.WriteLine("Number of Texture : " + numberofTexture);
+            var texturePaths = new string[numberofTexture];
+            for(int i = 0; i < numberofTexture; i++)
+            {
+                var sizeOfTexturePath = reader.ReadInt32();
+                texturePaths[i] = encoding.GetString(reader.ReadBytes(sizeOfTexturePath));
+            }
+
+            //材質
+            var numberOfMaterial = reader.ReadInt32();
+            Console.WriteLine("Number Of Material : " + numberOfMaterial);
+            materials = new Material[numberOfMaterial];
+            int faceIndex = 0;
+            for(int i = 0; i < numberOfMaterial; i++)
+            {
+                materials[i] = new Material();
+                var sizeOfMaterialName = reader.ReadInt32();
+                materials[i].name = encoding.GetString(reader.ReadBytes(sizeOfMaterialName));
+                var sizeOfEnglishMaterialName = reader.ReadInt32();
+                encoding.GetString(reader.ReadBytes(sizeOfEnglishMaterialName));
+                var rgba = new int[4];
+                for(int j = 0; j < 4; j++) rgba[j] = (int)(255 * reader.ReadSingle());
+                materials[i].color = Color.FromArgb(rgba[3], rgba[0], rgba[1], rgba[2]);
+                reader.ReadBytes(12 + 4 + 12 + 1 + 16 + 4);
+                int textureIndex = 0;
+                switch (textureIndexSize)
+                {
+                    case 1:
+                        textureIndex = reader.ReadSByte();  //符号あり 8bit
+                    break;
+                    case 2:
+                        textureIndex = reader.ReadInt16();  //符号あり 16bit
+                    break;
+                    case 4:
+                        textureIndex = reader.ReadInt32();  //符号あり 32bit
+                    break;
+                }
+
+                string modelDir = Path.GetDirectoryName(Global.filePath)!;
+                if(textureIndex == -1)
+                {
+                    materials[i].texture = null;
+                }else{
+                    string texPath = Path.GetFullPath(
+                        Path.Combine(modelDir, texturePaths[textureIndex])
+                    );
+                    materials[i].texture = LoadTexture(texPath);
+                }
+
+                reader.ReadBytes(textureIndexSize + 1);
+                var commonToonFlag = reader.ReadByte();
+                if(commonToonFlag == 0) reader.ReadBytes(textureIndexSize);
+                else reader.ReadByte();
+                var sizeOfMemo = reader.ReadInt32();
+                reader.ReadBytes(sizeOfMemo);
+                var n = reader.ReadInt32() / 3; //材質に対応する面の数
+                for(int j = 0; j < n; j++)
+                {
+                    faces[faceIndex].materialIndex = i;
+                    faceIndex++;
+                }        
+            }
+        }
+    }
+
+    //TGA読み取り対応関数
+    public static Bitmap LoadTexture(string path)
+    {
+        //拡張子取得
+        string ext = Path.GetExtension(path).ToLower();
+
+        if(ext == ".tga")
+        {
+            using(var img = ImgSharp.Image.Load<Rgba32>(path))
+            {
+                Bitmap bmp = new Bitmap(img.Width, img.Height, PixelFormat.Format32bppArgb);
+
+                for(int y = 0; y < img.Height; y++){
+                    for(int x = 0; x < img.Width; x++){
+                        Rgba32 p = img[x, y];
+
+                        bmp.SetPixel(
+                            x, y,
+                            System.Drawing.Color.FromArgb(
+                                p.A,
+                                p.R,
+                                p.G,
+                                p.B
+                            )
+                        );
+                    }
+                }
+                return bmp;
+            }
+        } else{
+            return new Bitmap(path);
         }
     }
 }

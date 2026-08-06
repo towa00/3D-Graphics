@@ -1,8 +1,35 @@
 {
   "version": 2,
-  "dgSpecHash": "1aAQY++xkXM=",
+  "dgSpecHash": "IUjfXVrf/vk=",
   "success": true,
   "projectFilePath": "C:\\Work\\Software\\win_app\\3D_Graphics\\3D_Graphics.csproj",
-  "expectedPackageFiles": [],
-  "logs": []
+  "expectedPackageFiles": [
+    "C:\\Users\\Towa\\.nuget\\packages\\sixlabors.imagesharp\\3.1.6\\sixlabors.imagesharp.3.1.6.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.6 has a known high severity vulnerability, https://github.com/advisories/GHSA-2cmq-823j-5qj8",
+      "projectPath": "C:\\Work\\Software\\win_app\\3D_Graphics\\3D_Graphics.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Work\\Software\\win_app\\3D_Graphics\\3D_Graphics.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0-windows7.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.6 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-rxmq-m78w-7wmc",
+      "projectPath": "C:\\Work\\Software\\win_app\\3D_Graphics\\3D_Graphics.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Work\\Software\\win_app\\3D_Graphics\\3D_Graphics.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net10.0-windows7.0"
+      ]
+    }
+  ]
 }
